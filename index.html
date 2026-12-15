@@ -6,113 +6,45 @@
   <title>SMT&amp;SMTE PKW</title>
   <link rel="icon" href="https://drive.google.com/thumbnail?id=1uX_F12RAWezg0IyNxghLfX4dNL_7zBSP&sz=w128" />
   <style>
-    * {
-      box-sizing: border-box;
+    html, body {
       margin: 0;
       padding: 0;
-    }
-    html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
       background-color: #e0f2fe;
     }
-    #appFrame {
+    iframe {
       width: 100%;
       height: 100%;
-      height: 100dvh;
-      border: 0;
+      border: none;
       display: block;
     }
   </style>
 </head>
 <body>
-  <iframe
-    id="appFrame"
-    title="SMT & SMTE PKW"
-    allow="clipboard-read; clipboard-write"
-    allowfullscreen
-  ></iframe>
+  <iframe id="appFrame" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
 
   <script>
-    // =========================================================================
-    // นำลิงก์ Web App URL (ลงท้ายด้วย /exec) จาก Google Apps Script มาวางแทนที่ตรงนี้
-    // =========================================================================
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwO2j3ahcjruMMkiGQfTmiTQvuA041ojGqfw5aUt-Z8q-xXc9S1-L6IhJLMqBFiyVsX/exec';
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwO2j3ahcjruMMkiGQfTmiTQvuA041ojGqfw5aUt-Z8q-xXc9S1-L6IhJLMqBFiyVsX/exec';
 
-    const ALLOWED_PAGES = ['index', 'documents', 'schedule', 'admin'];
-    const PAGE_TITLES = {
-      index: 'SMT&SMTE PKW',
+    const params = new URLSearchParams(window.location.search);
+    const page = (params.get('page') || '').trim().toLowerCase();
+
+    const pageTitles = {
       documents: 'เกียรติบัตรและเอกสารการเรียน Special Topic | SMT&SMTE PKW',
       schedule: 'ตารางเรียนของนักเรียน | SMT&SMTE PKW',
       admin: 'ระบบจัดการข้อมูล (Admin) | SMT&SMTE PKW'
     };
-
-    const iframeEl = document.getElementById('appFrame');
-
-    // อ่านชื่อหน้าจาก URL ปัจจุบันของ GitHub เช่น ?page=schedule
-    function getPageFromUrl() {
-      const params = new URLSearchParams(window.location.search);
-      const p = (params.get('page') || 'index').trim().toLowerCase();
-      return ALLOWED_PAGES.includes(p) ? p : 'index';
+    if (pageTitles[page]) {
+      document.title = pageTitles[page];
     }
 
-    // สร้าง URL ของหน้า GitHub Pages สำหรับบันทึกใน Address Bar
-    function buildGithubUrl(page) {
-      const basePath = window.location.pathname;
-      return page && page !== 'index' ? `${basePath}?page=${encodeURIComponent(page)}` : basePath;
-    }
+    const targetUrl = page
+      ? GAS_WEBAPP_URL + '?page=' + encodeURIComponent(page)
+      : GAS_WEBAPP_URL;
 
-    // โหลดหน้าเป้าหมายเข้า iframe โดยยังคง URL เป็นของ GitHub
-    function loadGasPage(page, updateHistoryMode) {
-      const safePage = ALLOWED_PAGES.includes(page) ? page : 'index';
-      const targetSrc = safePage === 'index'
-        ? GAS_WEB_APP_URL
-        : `${GAS_WEB_APP_URL}?page=${encodeURIComponent(safePage)}`;
-
-      if (iframeEl.src !== targetSrc) {
-        iframeEl.src = targetSrc;
-      }
-
-      document.title = PAGE_TITLES[safePage] || PAGE_TITLES.index;
-
-      const nextUrl = buildGithubUrl(safePage);
-      if (updateHistoryMode === 'push') {
-        window.history.pushState({ page: safePage }, '', nextUrl);
-      } else if (updateHistoryMode === 'replace') {
-        window.history.replaceState({ page: safePage }, '', nextUrl);
-      }
-    }
-
-    // รับข้อความจากหน้าเว็บใน Google Apps Script
-    window.addEventListener('message', (event) => {
-      const data = event.data;
-      if (!data || typeof data !== 'object') return;
-
-      // เมื่อหน้าใน GAS โหลดเสร็จ ให้ตอบกลับเพื่อยืนยันว่ารันอยู่บน GitHub Pages
-      if (data.type === 'GAS_PAGE_LOADED') {
-        const loadedPage = ALLOWED_PAGES.includes(data.page) ? data.page : 'index';
-        document.title = PAGE_TITLES[loadedPage] || PAGE_TITLES.index;
-        try {
-          if (event.source && typeof event.source.postMessage === 'function') {
-            event.source.postMessage({ type: 'GITHUB_HOST_ACK' }, '*');
-          }
-        } catch (e) {}
-      }
-
-      // เมื่อผู้ใช้คลิกเปลี่ยนหน้าภายใน GAS ให้ GitHub เปลี่ยน iframe และอัปเดต URL แทน
-      if (data.type === 'GAS_NAVIGATE') {
-        loadGasPage(data.page || 'index', 'push');
-      }
-    });
-
-    // รองรับการกดปุ่มย้อนกลับ / ถัดไป ของเบราว์เซอร์
-    window.addEventListener('popstate', () => {
-      loadGasPage(getPageFromUrl(), 'none');
-    });
-
-    // โหลดหน้าเริ่มต้นตาม URL ของ GitHub
-    loadGasPage(getPageFromUrl(), 'replace');
+    document.getElementById('appFrame').src = targetUrl;
   </script>
 </body>
 </html>
